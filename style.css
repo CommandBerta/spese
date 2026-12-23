@@ -227,8 +227,6 @@ dialog::backdrop{background:rgba(15,23,42,.55)}
   .fab{bottom:calc(86px + env(safe-area-inset-bottom));
     background:linear-gradient(180deg,rgba(20,184,166,.85),rgba(15,118,110,.88));border:1px solid rgba(255,255,255,.45);
     box-shadow:0 10px 28px rgba(15,118,110,.40),inset 0 1px 0 rgba(255,255,255,.55)}
-  .fab:active,.btn:active,.icon-btn:active,.nav-btn:active{transform:scale(.94)}
-  .fab,.btn,.icon-btn{transition:transform .15s ease}
 
   dialog{background:var(--glass-strong);border:1px solid var(--glass-border);border-radius:30px;
     box-shadow:0 20px 60px rgba(0,0,0,.25),inset 0 1px 0 var(--glass-edge);
@@ -257,7 +255,6 @@ dialog::backdrop{background:rgba(15,23,42,.55)}
       inset 0 -1px 0 rgba(255,255,255,.45),
       inset 12px 0 18px -14px rgba(255,255,255,.95),
       inset -12px 0 18px -14px rgba(255,255,255,.95);
-    overflow:hidden;
   }
   .nav::after{
     content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
@@ -283,5 +280,66 @@ dialog::backdrop{background:rgba(15,23,42,.55)}
   @media (prefers-reduced-transparency:reduce){
     .card,.nav,dialog,.toast{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
     .nav::after{display:none}
+  }
+}
+
+.nav-pill{display:none}
+
+/* =========================================================
+   iPhone: bolla trascinabile nella barra + pulsanti "liquidi"
+   ========================================================= */
+@media (max-width:899px){
+  .nav{touch-action:none;isolation:isolate;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .nav::after{z-index:-1}
+  .nav-btn.active{background:none!important;box-shadow:none!important}
+  .nav-btn{z-index:2;transition:transform .45s cubic-bezier(.34,1.56,.64,1),color .25s}
+  .nav-btn.lens{transform:scale(1.2);color:var(--primary)}
+  .nav.dragging .nav-btn:not(.lens){transform:scale(.96)}
+
+  .nav-pill{display:block;position:absolute;top:5px;bottom:5px;left:0;width:33%;z-index:1;pointer-events:none;
+    transition:transform .6s cubic-bezier(.34,1.45,.64,1),width .4s ease;will-change:transform}
+  .nav-pill.no-anim,.nav-pill.dragging{transition:none}
+  .nav-pill-glass{position:absolute;inset:0;border-radius:999px;
+    background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.28));
+    border:1px solid rgba(255,255,255,.75);
+    box-shadow:inset 0 1px 0 #fff,inset 0 -1px 1px rgba(255,255,255,.55),
+      inset 9px 0 12px -10px #fff,inset -9px 0 12px -10px #fff,0 2px 8px rgba(0,0,0,.08);
+    transition:transform .5s cubic-bezier(.34,1.56,.64,1),background .3s,box-shadow .3s;will-change:transform}
+  .nav-pill-glass::before{content:"";position:absolute;left:14%;right:14%;top:2px;height:42%;border-radius:999px;
+    background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0));opacity:.55;transition:opacity .3s}
+  /* mentre la trascini diventa una lente di vetro più chiara che "ondeggia" */
+  .nav-pill.dragging .nav-pill-glass{
+    background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.22),rgba(255,255,255,.02) 60%,rgba(255,255,255,.12));
+    box-shadow:inset 0 1.5px 0 #fff,inset 0 -1.5px 2px rgba(255,255,255,.8),
+      inset 12px 0 14px -10px #fff,inset -12px 0 14px -10px #fff,
+      inset 0 0 0 1px rgba(255,255,255,.35),0 10px 28px rgba(0,0,0,.20);
+    transition:transform .2s cubic-bezier(.34,1.56,.64,1),background .3s,box-shadow .3s}
+  .nav-pill.dragging .nav-pill-glass::before{opacity:.9}
+  @media (prefers-color-scheme:dark){
+    .nav-pill-glass{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08));border-color:rgba(255,255,255,.28);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 9px 0 12px -10px rgba(255,255,255,.5),inset -9px 0 12px -10px rgba(255,255,255,.5),0 2px 8px rgba(0,0,0,.3)}
+    .nav-pill-glass::before{opacity:.25}
+    .nav-pill.dragging .nav-pill-glass{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.02));
+      box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 12px 0 14px -10px rgba(255,255,255,.6),inset -12px 0 14px -10px rgba(255,255,255,.6),0 10px 28px rgba(0,0,0,.45)}
+    .nav-btn.lens{color:#5eead4}
+  }
+
+  /* tutti i pulsanti: quando li premi si gonfiano con effetto molla */
+  .btn,.icon-btn,.fab,.seg-btn,.exp,.set-cat input[type=color]{
+    transition:transform .5s cubic-bezier(.34,1.56,.64,1),box-shadow .3s,filter .3s,background .3s;
+    will-change:transform}
+  .pressing{transform:scale(1.08);filter:brightness(1.07) saturate(1.1);
+    box-shadow:0 12px 30px rgba(0,0,0,.16),inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.55)!important;
+    transition:transform .22s cubic-bezier(.34,1.56,.64,1),box-shadow .2s,filter .2s}
+  .icon-btn.pressing,.seg-btn.pressing{transform:scale(1.14)}
+  .fab.pressing{transform:scale(1.18)}
+  .exp.pressing{transform:scale(1.03);background:rgba(255,255,255,.35)}
+  .btn.primary.pressing{box-shadow:0 12px 30px rgba(15,118,110,.45),inset 0 1px 0 rgba(255,255,255,.7)!important}
+  @media (prefers-color-scheme:dark){
+    .pressing{box-shadow:0 12px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.18)!important}
+    .exp.pressing{background:rgba(255,255,255,.08)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .nav-pill,.nav-pill-glass,.nav-btn,.btn,.icon-btn,.fab,.seg-btn,.exp{transition:none!important}
   }
 }

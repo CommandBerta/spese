@@ -393,6 +393,7 @@ function setView(v) {
   $$('.nav-btn').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('active', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   $('.topbar').style.display = v === 'settings' ? 'none' : '';
   window.scrollTo(0, 0);
+  movePill(true);
 }
 function shiftMonth(delta) {
   const d = new Date(cur.y, cur.m + delta, 1);
@@ -850,10 +851,112 @@ $('#applePayFile').addEventListener('change', async ev => {
   if (r.added) setView('list');
 });
 
+/* ---------- Barra in basso: bolla trascinabile (stile Liquid Glass) ---------- */
+const mqMobile = matchMedia('(max-width: 899px)');
+const navEl = $('.nav'), pill = $('.nav-pill'), pillGlass = $('.nav-pill-glass');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let pillX = 0, dragging = false, suppressClick = false, dragStart = null, lastX = 0, lastT = 0, relaxTimer = null, jellyTimer = null;
+const navBtns = () => $$('.nav-btn');
+function setPill(x, w) { pillX = x; pill.style.width = w + 'px'; pill.style.transform = `translateX(${x}px)`; }
+function setGlass(sx, sy) { pillGlass.style.transform = `scale(${sx.toFixed(3)},${sy.toFixed(3)})`; }
+function movePill(animate) {
+  if (!mqMobile.matches) return;
+  const btn = $('.nav-btn.active');
+  if (!btn) return;
+  const x = btn.offsetLeft, w = btn.offsetWidth;
+  if (!animate) {
+    pill.classList.add('no-anim'); setPill(x, w); void pill.offsetWidth; pill.classList.remove('no-anim');
+    return;
+  }
+  const dist = Math.abs(x - pillX);
+  setPill(x, w);
+  if (dist > 2 && !reduceMotion) {   // effetto gelatina: si allunga mentre scorre e poi rimbalza
+    setGlass(1.25, 0.86);
+    clearTimeout(jellyTimer);
+    jellyTimer = setTimeout(() => { if (!dragging) setGlass(1, 1); }, 220);
+  }
+}
+function nearestBtn(center) {
+  let best = null, bd = Infinity;
+  for (const b of navBtns()) { const d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - center); if (d < bd) { bd = d; best = b; } }
+  return best;
+}
+navEl.addEventListener('pointerdown', ev => {
+  if (!mqMobile.matches || ev.button > 0) return;
+  dragStart = { x: ev.clientX, id: ev.pointerId };
+  lastX = ev.clientX; lastT = ev.timeStamp;
+  const b = ev.target.closest('.nav-btn');
+  if (b) { b.classList.add('lens'); if (b.classList.contains('active')) setGlass(1.14, 1.14); }
+});
+navEl.addEventListener('pointermove', ev => {
+  if (!dragStart || ev.pointerId !== dragStart.id) return;
+  if (!dragging) {
+    if (Math.abs(ev.clientX - dragStart.x) < 8) return;
+    dragging = true;
+    try { navEl.setPointerCapture(ev.pointerId); } catch (e) {}
+    pill.classList.add('dragging'); navEl.classList.add('dragging');
+  }
+  const r = navEl.getBoundingClientRect(), w = pill.offsetWidth, pad = 5;
+  const x = Math.max(pad, Math.min(r.width - pad - w, ev.clientX - r.left - w / 2));
+  setPill(x, w);
+  // la bolla si deforma in base alla velocità del dito (gelatina)
+  const dt = Math.max(1, ev.timeStamp - lastT), v = (ev.clientX - lastX) / dt;
+  lastX = ev.clientX; lastT = ev.timeStamp;
+  const stretch = Math.min(Math.abs(v) * 0.16, 0.3);
+  setGlass(1.18 + stretch, 1.18 - stretch * 0.8);
+  clearTimeout(relaxTimer);
+  relaxTimer = setTimeout(() => { if (dragging) setGlass(1.18, 1.18); }, 90);
+  const best = nearestBtn(x + w / 2);
+  navBtns().forEach(b => b.classList.toggle('lens', b === best));
+});
+function endNavPointer() {
+  if (!dragStart) return;
+  const wasDragging = dragging;
+  dragStart = null;
+  clearTimeout(relaxTimer);
+  if (!wasDragging) {
+    navBtns().forEach(b => b.classList.remove('lens'));
+    setGlass(1, 1);
+    return;
+  }
+  dragging = false;
+  suppressClick = true; setTimeout(() => { suppressClick = false; }, 60);
+  pill.classList.remove('dragging'); navEl.classList.remove('dragging');
+  const target = $('.nav-btn.lens') || $('.nav-btn.active');
+  navBtns().forEach(b => b.classList.remove('lens'));
+  setGlass(1, 1);
+  setView(target.dataset.view);
+  movePill(true);
+}
+navEl.addEventListener('pointerup', endNavPointer);
+navEl.addEventListener('pointercancel', endNavPointer);
+navEl.addEventListener('click', ev => { if (suppressClick) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+window.addEventListener('resize', () => movePill(false));
+if (mqMobile.addEventListener) mqMobile.addEventListener('change', () => movePill(false));
+
+/* ---------- Pulsanti che si "gonfiano" quando li premi ---------- */
+const PRESS_SEL = '.btn, .icon-btn, .fab, .seg-btn, .exp, .set-cat input[type=color]';
+document.addEventListener('pointerdown', ev => {
+  const el = ev.target.closest && ev.target.closest(PRESS_SEL);
+  if (!el || !mqMobile.matches) return;
+  el.classList.add('pressing');
+  const t0 = performance.now();
+  const release = () => {
+    document.removeEventListener('pointerup', release, true);
+    document.removeEventListener('pointercancel', release, true);
+    setTimeout(() => el.classList.remove('pressing'), Math.max(0, 160 - (performance.now() - t0)));
+  };
+  document.addEventListener('pointerup', release, true);
+  document.addEventListener('pointercancel', release, true);
+}, { passive: true });
+
 /* ---------- Avvio ---------- */
 const startN = generateRecurring();
 if (startN) save();
 renderAll();
+movePill(false);
+requestAnimationFrame(() => movePill(false));
+window.addEventListener('load', () => movePill(false));
 if (startN) toast(`Registrate ${startN} ${startN === 1 ? 'voce ricorrente' : 'voci ricorrenti'}`);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
