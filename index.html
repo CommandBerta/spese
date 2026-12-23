@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Spese">
+<meta name="description" content="Gestione personale delle spese. I dati restano solo sul dispositivo.">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<title>Le mie spese</title>
+</head>
+<body>
+<div class="app">
+  <nav class="nav" aria-label="Navigazione principale">
+    <div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"> Le mie spese</div>
+    <button type="button" class="nav-btn active" data-view="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+      <span>Riepilogo</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="list">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      <span>Movimenti</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      <span>Impostazioni</span>
+    </button>
+    <p class="kbd-hint">Scorciatoie: <kbd>N</kbd> nuova spesa · <kbd>E</kbd> nuova entrata · <kbd>←</kbd> <kbd>→</kbd> cambia mese</p>
+  </nav>
+
+  <main>
+    <header class="topbar">
+      <div class="month-nav">
+        <button type="button" class="icon-btn" id="prevMonth" aria-label="Mese precedente">‹</button>
+        <h1 id="monthLabel" aria-live="polite"></h1>
+        <button type="button" class="icon-btn" id="nextMonth" aria-label="Mese successivo">›</button>
+      </div>
+      <div class="row desktop-only">
+        <button type="button" class="btn" id="addIncomeTop">+ Entrata</button>
+        <button type="button" class="btn primary" id="addTop">+ Nuova spesa</button>
+      </div>
+    </header>
+
+    <section id="view-dashboard" class="view active" aria-label="Riepilogo">
+      <div id="dashContent"></div>
+    </section>
+
+    <section id="view-list" class="view" aria-label="Movimenti">
+      <div class="card">
+        <div class="filters">
+          <label class="field">Cerca
+            <input class="input" id="search" type="search" placeholder="Nota, categoria, carta…" autocomplete="off">
+          </label>
+          <label class="field">Tipo
+            <select class="input" id="filterType">
+              <option value="">Tutti</option><option value="out">Uscite</option><option value="in">Entrate</option>
+            </select>
+          </label>
+          <label class="field">Categoria
+            <select class="input" id="filterCat"></select>
+          </label>
+          <label class="field">Carta / pagamento
+            <select class="input" id="filterPay"></select>
+          </label>
+        </div>
+        <p class="muted" id="listSummary" aria-live="polite"></p>
+        <div id="listContent"></div>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view" aria-label="Impostazioni">
+      <div class="grid dash-grid">
+        <div class="card">
+          <h2>Ricorrenze mensili</h2>
+          <p class="muted">Spese ed entrate che si ripetono ogni mese (affitto, abbonamenti, stipendio…). Vengono registrate in automatico nel giorno indicato.</p>
+          <div id="recurList"></div>
+          <div class="row section-gap">
+            <button type="button" class="btn primary" id="newRecurOut">+ Spesa ricorrente</button>
+            <button type="button" class="btn" id="newRecurIn">+ Entrata ricorrente</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Budget mensile (uscite)</h2>
+          <form id="budgetForm" class="row">
+            <label class="field grow">Importo (0 = nessun budget)
+              <input class="input" id="budgetInput" type="text" inputmode="decimal" placeholder="es. 1200">
+            </label>
+            <button class="btn primary" type="submit">Salva</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Apple Pay</h2>
+          <p class="muted">Importa i pagamenti registrati dall'automazione di Comandi Rapidi (file <strong>spese-applepay.txt</strong> in iCloud Drive › Comandi). Puoi reimportare lo stesso file quando vuoi: le spese già presenti non vengono duplicate.</p>
+          <button type="button" class="btn primary" data-applepay>Importa pagamenti Apple Pay</button>
+          <input type="file" id="applePayFile" accept=".txt,.csv,text/plain" hidden>
+        </div>
+
+        <div class="card">
+          <h2>Backup e trasferimento dati</h2>
+          <p class="muted">I dati restano solo su questo dispositivo. Esporta un backup regolarmente; puoi importarlo sull'altro dispositivo per trasferire o unire i movimenti.</p>
+          <p class="muted" id="lastBackup"></p>
+          <div class="row">
+            <button type="button" class="btn" id="exportJson">Esporta backup (.json)</button>
+            <button type="button" class="btn" id="exportCsv">Esporta per Excel (.csv)</button>
+          </div>
+          <div class="row section-gap">
+            <button type="button" class="btn" id="importMerge">Importa e unisci</button>
+            <button type="button" class="btn" id="importReplace">Importa e sostituisci</button>
+          </div>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+        </div>
+
+        <div class="card">
+          <h2>Categorie</h2>
+          <div id="catList"></div>
+          <form id="catForm" class="row section-gap">
+            <label class="field grow">Nuova categoria
+              <input class="input" id="catName" type="text" maxlength="40" placeholder="es. Animali">
+            </label>
+            <label class="field">Tipo
+              <select class="input" id="catType"><option value="out">Uscita</option><option value="in">Entrata</option></select>
+            </label>
+            <label class="field">Colore
+              <input class="input color" id="catColor" type="color" value="#0ea5e9">
+            </label>
+            <button class="btn primary" type="submit">Aggiungi</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Zona pericolosa</h2>
+          <p class="muted">Cancella tutti i movimenti, le ricorrenze e le impostazioni da questo dispositivo.</p>
+          <button type="button" class="btn danger" id="wipe">Elimina tutti i dati</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <button type="button" class="fab" id="fab" aria-label="Nuovo movimento">+</button>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <form id="expForm" novalidate>
+    <div class="dlg-body">
+      <h2 id="dlgTitle">Nuova spesa</h2>
+      <div class="seg" role="group" aria-label="Tipo di movimento">
+        <button type="button" class="seg-btn" data-type="out" aria-pressed="true">Uscita</button>
+        <button type="button" class="seg-btn" data-type="in" aria-pressed="false">Entrata</button>
+      </div>
+      <label class="field">Importo (€)
+        <input class="input amount-input" id="fAmount" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" required>
+      </label>
+      <div class="two">
+        <label class="field" id="dateLabel"><span id="dateLabelText">Data</span>
+          <input class="input" id="fDate" type="date" required>
+        </label>
+        <label class="field">Pagamento
+          <select class="input" id="fMethod"></select>
+        </label>
+      </div>
+      <label class="field">Categoria
+        <select class="input" id="fCategory"></select>
+      </label>
+      <label class="field">Nota
+        <input class="input" id="fNote" type="text" maxlength="200" placeholder="es. Affitto, Netflix, Stipendio…" autocomplete="off">
+      </label>
+      <div class="repeat" id="repeatBox">
+        <label class="check" id="repeatCheck"><input type="checkbox" id="fRepeat"> Ripeti ogni mese</label>
+        <div class="repeat-opts" id="repeatOpts">
+          <p class="muted" id="repeatInfo"></p>
+          <label class="field">Fino a (facoltativo)
+            <input class="input" id="fEnd" type="month">
+          </label>
+        </div>
+      </div>
+      <div class="recur-info" id="recurInfo">
+        <span>↻ Voce generata da una ricorrenza: le modifiche valgono solo per questo mese.</span>
+        <button type="button" class="btn small" id="btnEditTpl">Modifica ricorrenza</button>
+      </div>
+      <p class="error" id="formError" role="alert"></p>
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="btnDelete">Elimina</button>
+      <button type="button" class="btn" id="btnPause">Metti in pausa</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="btnCancel">Annulla</button>
+      <button type="submit" class="btn primary">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

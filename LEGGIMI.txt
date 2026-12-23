@@ -1,0 +1,22 @@
+LE MIE SPESE - app web per iPhone e PC Windows
+================================================
+Un solo sito che si adatta automaticamente: su iPhone ha la barra in basso e il pulsante "+",
+su PC Windows la barra laterale, il layout a colonne e le scorciatoie da tastiera (N, frecce).
+
+I dati restano SOLO nel browser del dispositivo (nessun server, nessun account).
+iPhone e PC hanno archivi separati: usa "Esporta backup" e "Importa e unisci" per trasferire le spese.
+
+Pubblicazione gratuita: carica TUTTI i file di questa cartella (index.html deve stare nella radice)
+su GitHub Pages, Cloudflare Pages o Netlify. Serve HTTPS per installarla come app e usarla offline.
+
+Installazione:
+- iPhone: apri il sito in Safari > Condividi > "Aggiungi alla schermata Home".
+- Windows: apri il sito in Edge > menu ... > App > "Installa questo sito come app".
+
+Apple Pay (solo pagamenti contactless con iPhone nei negozi):
+crea in Comandi Rapidi un'automazione "Transazione" che aggiunge una riga al file
+spese-applepay.txt nel formato:  aaaa-MM-gg HH:mm:ss|Importo|Esercente|Carta
+Poi nell'app: "Importa pagamenti Apple Pay" e scegli quel file (iCloud Drive > Comandi).
+
+Novità v4: entrate (stipendio, rimborsi…) e ricorrenze mensili per spese ed entrate
+(Impostazioni > Ricorrenze mensili, oppure "Ripeti ogni mese" quando aggiungi un movimento).
