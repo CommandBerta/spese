@@ -9,6 +9,7 @@
     --primary:#14b8a6;--primary-soft:rgba(20,184,166,.15);--shadow:none;}
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;-webkit-text-size-adjust:100%}
 body{min-height:100vh;-webkit-tap-highlight-color:transparent}
@@ -24,7 +25,7 @@ kbd{border:1px solid var(--border);border-radius:4px;padding:0 4px;font-size:12p
   color:var(--muted);font-size:11px;border-radius:10px;cursor:pointer}
 .nav-btn svg{width:24px;height:24px}
 .nav-btn.active{color:var(--primary)}
-main{padding:calc(env(safe-area-inset-top) + 12px) 16px calc(100px + env(safe-area-inset-bottom));max-width:1100px;margin:0 auto}
+main{padding:calc(env(safe-area-inset-top) + 12px) 16px calc(110px + env(safe-area-inset-bottom));max-width:1100px;margin:0 auto}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
 .month-nav{display:flex;align-items:center;gap:8px;flex:1;justify-content:space-between}
 .month-nav h1{font-size:20px;margin:0;text-align:center;flex:1}
@@ -102,28 +103,6 @@ dialog::backdrop{background:rgba(15,23,42,.55)}
   padding:10px 16px;border-radius:12px;opacity:0;transition:.2s;pointer-events:none;z-index:100;font-size:14px;max-width:calc(100vw - 32px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
-/* ---------- Layout PC (Windows) ---------- */
-@media (min-width:900px){
-  .app{display:grid;grid-template-columns:240px 1fr}
-  .nav{position:sticky;top:0;height:100vh;flex-direction:column;justify-content:flex-start;border-top:0;border-right:1px solid var(--border);padding:20px 12px;gap:4px}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;padding:4px 10px 20px}
-  .brand img{border-radius:8px}
-  .kbd-hint{display:block;margin-top:auto;font-size:12px;color:var(--muted);padding:0 10px;line-height:1.8}
-  .nav-btn{flex:none;flex-direction:row;font-size:15px;gap:12px;padding:10px 12px;justify-content:flex-start}
-  .nav-btn.active{background:var(--primary-soft)}
-  .nav-btn:hover{background:var(--primary-soft)}
-  main{padding:28px 36px;width:100%}
-  .month-nav{flex:none;justify-content:flex-start}
-  .month-nav h1{min-width:200px;font-size:24px}
-  .fab{display:none}
-  .desktop-only{display:inline-flex}
-  .stats{grid-template-columns:repeat(4,1fr)}
-  .dash-grid{grid-template-columns:1fr 1fr}
-  .span-2{grid-column:1/-1}
-  .filters{grid-template-columns:2fr 1fr 1fr 1fr}
-  .toast{bottom:32px}
-}
-
 /* ---------- Entrate e ricorrenze ---------- */
 .pos{color:var(--ok)}.neg{color:var(--danger)}
 .exp .amt.pos{color:var(--ok)}
@@ -157,7 +136,28 @@ dialog::backdrop{background:rgba(15,23,42,.55)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .cat-group{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 2px}
 .cat-group:first-child{margin-top:0}
-[hidden]{display:none!important}
+
+/* ---------- Layout PC (Windows) ---------- */
+@media (min-width:900px){
+  .app{display:grid;grid-template-columns:240px 1fr}
+  .nav{position:sticky;top:0;height:100vh;flex-direction:column;justify-content:flex-start;border-top:0;border-right:1px solid var(--border);padding:20px 12px;gap:4px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;padding:4px 10px 20px}
+  .brand img{border-radius:8px}
+  .kbd-hint{display:block;margin-top:auto;font-size:12px;color:var(--muted);padding:0 10px;line-height:1.8}
+  .nav-btn{flex:none;flex-direction:row;font-size:15px;gap:12px;padding:10px 12px;justify-content:flex-start}
+  .nav-btn.active{background:var(--primary-soft)}
+  .nav-btn:hover{background:var(--primary-soft)}
+  main{padding:28px 36px;width:100%}
+  .month-nav{flex:none;justify-content:flex-start}
+  .month-nav h1{min-width:200px;font-size:24px}
+  .fab{display:none}
+  .desktop-only{display:inline-flex}
+  .stats{grid-template-columns:repeat(4,1fr)}
+  .dash-grid{grid-template-columns:1fr 1fr}
+  .span-2{grid-column:1/-1}
+  .filters{grid-template-columns:2fr 1fr 1fr 1fr}
+  .toast{bottom:32px}
+}
 
 /* =========================================================
    LIQUID GLASS – solo layout iPhone (schermi < 900px)
@@ -184,7 +184,6 @@ dialog::backdrop{background:rgba(15,23,42,.55)}
       --border:rgba(255,255,255,.08);
     }
   }
-
   html,body{background:transparent}
   body::before{
     content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
@@ -205,25 +204,17 @@ dialog::backdrop{background:rgba(15,23,42,.55)}
         linear-gradient(180deg,#05080f,#0b0f1c);
     }
   }
-
-  .card,.icon-btn,.btn:not(.primary):not(.danger),.seg,.toast,.nav,.fab,dialog{
+  .card,.icon-btn,.btn:not(.primary):not(.danger),.seg,.toast,.fab,dialog{
     -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
   }
-  .card{
-    background:var(--glass);border:1px solid var(--glass-border);border-radius:26px;
-    box-shadow:var(--glass-shadow),inset 0 1px 0 var(--glass-edge);
-  }
-  .icon-btn,.btn:not(.primary):not(.danger){
-    background:var(--glass);border:1px solid var(--glass-border);
-    box-shadow:0 2px 10px rgba(31,41,55,.08),inset 0 1px 0 var(--glass-edge);
-  }
+  .card{background:var(--glass);border:1px solid var(--glass-border);border-radius:26px;
+    box-shadow:var(--glass-shadow),inset 0 1px 0 var(--glass-edge)}
+  .icon-btn,.btn:not(.primary):not(.danger){background:var(--glass);border:1px solid var(--glass-border);
+    box-shadow:0 2px 10px rgba(31,41,55,.08),inset 0 1px 0 var(--glass-edge)}
   .icon-btn{border-radius:50%}
   .btn{border-radius:999px}
-  .btn.primary{
-    background:linear-gradient(180deg,rgba(20,184,166,.95),rgba(15,118,110,.95));
-    border:1px solid rgba(255,255,255,.35);
-    box-shadow:0 6px 18px rgba(15,118,110,.35),inset 0 1px 0 rgba(255,255,255,.45);
-  }
+  .btn.primary{background:linear-gradient(180deg,rgba(20,184,166,.95),rgba(15,118,110,.95));border:1px solid rgba(255,255,255,.35);
+    box-shadow:0 6px 18px rgba(15,118,110,.35),inset 0 1px 0 rgba(255,255,255,.45)}
   .btn.danger{background:rgba(220,38,38,.08)}
   .input{background:var(--input-glass);border:1px solid var(--glass-border);border-radius:14px;box-shadow:inset 0 1px 2px rgba(0,0,0,.04)}
   .exp{border-radius:16px;border-bottom-color:var(--border)}
@@ -233,42 +224,64 @@ dialog::backdrop{background:rgba(15,23,42,.55)}
   .recur-info,.repeat-opts{background:rgba(255,255,255,.22);border:1px solid var(--glass-border)}
   @media (prefers-color-scheme:dark){ .recur-info,.repeat-opts{background:rgba(255,255,255,.05)} .exp:hover{background:rgba(255,255,255,.05)} }
 
-  .nav{
-    left:16px;right:16px;bottom:calc(10px + env(safe-area-inset-bottom));
-    padding:6px;border-radius:999px;
-    background:var(--glass-strong);border:1px solid var(--glass-border);
-    box-shadow:var(--glass-shadow),inset 0 1px 0 var(--glass-edge);
-  }
-  .nav-btn{border-radius:999px;padding:7px 4px;transition:background .25s,color .25s}
-  .nav-btn.active{background:rgba(15,118,110,.14)}
-  @media (prefers-color-scheme:dark){ .nav-btn.active{background:rgba(255,255,255,.12)} }
-
-  .fab{
-    bottom:calc(88px + env(safe-area-inset-bottom));
-    background:linear-gradient(180deg,rgba(20,184,166,.85),rgba(15,118,110,.88));
-    border:1px solid rgba(255,255,255,.45);
-    box-shadow:0 10px 28px rgba(15,118,110,.40),inset 0 1px 0 rgba(255,255,255,.55);
-  }
+  .fab{bottom:calc(86px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(20,184,166,.85),rgba(15,118,110,.88));border:1px solid rgba(255,255,255,.45);
+    box-shadow:0 10px 28px rgba(15,118,110,.40),inset 0 1px 0 rgba(255,255,255,.55)}
   .fab:active,.btn:active,.icon-btn:active,.nav-btn:active{transform:scale(.94)}
   .fab,.btn,.icon-btn{transition:transform .15s ease}
 
-  dialog{
-    background:var(--glass-strong);border:1px solid var(--glass-border);border-radius:30px;
+  dialog{background:var(--glass-strong);border:1px solid var(--glass-border);border-radius:30px;
     box-shadow:0 20px 60px rgba(0,0,0,.25),inset 0 1px 0 var(--glass-edge);
-    margin:auto auto calc(8px + env(safe-area-inset-bottom));width:calc(100vw - 16px);
-  }
+    margin:auto auto calc(8px + env(safe-area-inset-bottom));width:calc(100vw - 16px)}
   dialog[open]{animation:sheetUp .28s cubic-bezier(.2,.9,.3,1.1)}
   @keyframes sheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
   dialog::backdrop{background:rgba(15,23,42,.25);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
   .amount-input{background:transparent;border:0;box-shadow:none;font-size:40px}
   .seg{background:rgba(127,127,127,.12);border:1px solid var(--glass-border);border-radius:999px}
   .seg-btn{border-radius:999px}
-
   .toast{background:var(--glass-strong);color:var(--text);border:1px solid var(--glass-border);border-radius:999px;
     box-shadow:var(--glass-shadow);bottom:calc(150px + env(safe-area-inset-bottom))}
   .chip{background:rgba(127,127,127,.15)}
 
+  /* ---------- Barra in basso: vetro trasparente stile iOS 26 ---------- */
+  .nav{
+    left:14px;right:14px;bottom:calc(8px + env(safe-area-inset-bottom));
+    padding:5px;gap:2px;border-radius:999px;border-top:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.12));
+    -webkit-backdrop-filter:blur(4px) saturate(190%) brightness(1.06);
+    backdrop-filter:blur(4px) saturate(190%) brightness(1.06);
+    border:1px solid rgba(255,255,255,.55);
+    box-shadow:
+      0 10px 30px rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.08),
+      inset 0 1.5px 0 rgba(255,255,255,.95),
+      inset 0 -1px 0 rgba(255,255,255,.45),
+      inset 12px 0 18px -14px rgba(255,255,255,.95),
+      inset -12px 0 18px -14px rgba(255,255,255,.95);
+    overflow:hidden;
+  }
+  .nav::after{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(115deg,rgba(255,255,255,.40) 0%,rgba(255,255,255,0) 30%,rgba(255,255,255,0) 70%,rgba(255,255,255,.25) 100%);
+  }
+  .nav-btn{position:relative;z-index:1;color:#1c1c1e;font-weight:500;border-radius:999px;padding:7px 4px 6px;
+    transition:background .3s cubic-bezier(.2,.9,.3,1.1),box-shadow .3s,transform .15s}
+  .nav-btn svg{width:25px;height:25px}
+  .nav-btn span{text-shadow:0 0 6px rgba(255,255,255,.7)}
+  .nav-btn.active{color:var(--primary);
+    background:linear-gradient(180deg,rgba(255,255,255,.60),rgba(255,255,255,.30));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(0,0,0,.04),0 2px 8px rgba(0,0,0,.08)}
+  @media (prefers-color-scheme:dark){
+    .nav{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border-color:rgba(255,255,255,.18);
+      box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.10),
+        inset 12px 0 18px -14px rgba(255,255,255,.35),inset -12px 0 18px -14px rgba(255,255,255,.35);
+      -webkit-backdrop-filter:blur(4px) saturate(180%) brightness(.9);backdrop-filter:blur(4px) saturate(180%) brightness(.9)}
+    .nav::after{background:linear-gradient(115deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,0) 30%,rgba(255,255,255,0) 70%,rgba(255,255,255,.08) 100%)}
+    .nav-btn{color:#f2f2f7}
+    .nav-btn span{text-shadow:0 0 6px rgba(0,0,0,.7)}
+    .nav-btn.active{color:#5eead4;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.30)}
+  }
   @media (prefers-reduced-transparency:reduce){
     .card,.nav,dialog,.toast{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+    .nav::after{display:none}
   }
 }

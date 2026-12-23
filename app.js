@@ -520,7 +520,10 @@ $('#expForm').addEventListener('submit', ev => {
       if (e.merchant && type === 'out') {
         const key = merchantKey(e.merchant);
         state.merchantMap[key] = category;
-        state.expenses.forEach(x => { if (x.merchant && x.type === 'out' && merchantKey(x.merchant) === key && x.category === 'Altro') x.category = category; });
+        const brand = key.split(' ')[0];
+        const sameShop = m => { const k = merchantKey(m); return k === key || (brand.length >= 4 && k.split(' ')[0] === brand); };
+        // applica la categoria anche alle altre spese dello stesso esercente/catena ancora in "Altro"
+        state.expenses.forEach(x => { if (x.merchant && x.type === 'out' && x.category === 'Altro' && sameShop(x.merchant)) x.category = category; });
       }
     }
     toast(type === 'in' ? 'Entrata aggiornata' : 'Spesa aggiornata');
