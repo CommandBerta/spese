@@ -343,3 +343,19 @@ dialog::backdrop{background:rgba(15,23,42,.55)}
     .nav-pill,.nav-pill-glass,.nav-btn,.btn,.icon-btn,.fab,.seg-btn,.exp{transition:none!important}
   }
 }
+
+/* ---------- Sincronizzazione ---------- */
+.ap-row{align-items:center}
+.sync-pill{margin-right:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;
+  border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;min-height:32px}
+.sync-pill .sdot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.sync-pill.ok .sdot{background:var(--ok)}
+.sync-pill.busy .sdot{background:var(--warn);animation:spulse 1s infinite alternate}
+.sync-pill.err .sdot{background:var(--danger)}
+.sync-pill.off{color:var(--primary)}
+@keyframes spulse{to{opacity:.3}}
+#loginForm{gap:10px}
+#loginForm .error{min-height:0}
+@media (max-width:899px){
+  .sync-pill{background:var(--glass);border-color:var(--glass-border);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+}

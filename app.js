@@ -2,6 +2,9 @@
 'use strict';
 
 const KEY = 'spese-app-v1';
+// ---- Database Supabase (chiave pubblica: può stare nel codice, i dati sono protetti dal login) ----
+const SUPABASE_URL = 'https://csuigcgtdfscljronkgn.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_48SDeor1HkaYMeMi67wOvQ_5a7JV2YL';
 const DEFAULT_CATEGORIES = [
   { name: 'Spesa alimentare', color: '#16a34a' },
   { name: 'Casa e bollette', color: '#2563eb' },
@@ -131,6 +134,7 @@ function load() {
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
   catch (e) { toast('Impossibile salvare: memoria del browser piena o bloccata.'); }
+  if (typeof scheduleSync === 'function') scheduleSync();
 }
 
 let state = load();
@@ -299,7 +303,7 @@ function renderDashboard() {
     : '<p class="empty">Tocca <strong>+</strong> per aggiungere il primo movimento.</p>';
 
   $('#dashContent').innerHTML = `
-    <div class="row ap-row"><button type="button" class="btn small" data-applepay>Importa pagamenti Apple Pay</button></div>
+    <div class="row ap-row">${syncPillHtml()}<button type="button" class="btn small" data-applepay>Importa pagamenti Apple Pay</button></div>
     <div class="grid stats">
       <div class="card stat"><div class="label">Uscite</div><div class="value">${money(totOut)}</div><div class="hint">${outHint}</div></div>
       <div class="card stat"><div class="label">Entrate</div><div class="value pos">${money(totIn)}</div><div class="hint">${li.length} ${li.length === 1 ? 'entrata' : 'entrate'}</div></div>
@@ -760,7 +764,7 @@ $('#importFile').addEventListener('change', async ev => {
 });
 
 $('#wipe').addEventListener('click', () => {
-  if (!confirm('Eliminare TUTTI i movimenti, le ricorrenze e le impostazioni da questo dispositivo?')) return;
+  if (!confirm(auth ? 'Eliminare TUTTI i movimenti, le ricorrenze e le impostazioni? Verranno cancellati anche dal database e dagli altri dispositivi.' : 'Eliminare TUTTI i movimenti, le ricorrenze e le impostazioni da questo dispositivo?')) return;
   if (!confirm('Sei sicuro? L\'operazione non è reversibile se non hai un backup.')) return;
   state = defaults(); save(); renderAll(); toast('Dati eliminati');
 });
@@ -950,10 +954,311 @@ document.addEventListener('pointerdown', ev => {
   document.addEventListener('pointercancel', release, true);
 }, { passive: true });
 
+/* =====================================================================
+   DATABASE SUPABASE: login + sincronizzazione (senza librerie esterne)
+   ===================================================================== */
+const AUTH_KEY = 'spese-auth-v1', SYNC_KEY = 'spese-sync-v1';
+let auth = null, syncMeta = null, syncing = false, syncAgain = false, syncTimer = null;
+let syncInfo = { status: 'off', at: null, msg: '' };
+try { auth = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch (e) { auth = null; }
+function emptySync(userId) { return { userId, lastPull: { mov: '', rec: '' }, settingsAt: '', snapMov: {}, snapRec: {}, snapSettings: '' }; }
+try { syncMeta = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null'); } catch (e) { syncMeta = null; }
+if (auth && (!syncMeta || syncMeta.userId !== auth.user.id)) syncMeta = emptySync(auth.user.id);
+const saveAuth = () => { if (auth) localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); else localStorage.removeItem(AUTH_KEY); };
+const saveSyncMeta = () => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncMeta)); } catch (e) {} };
+
+class ApiError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
+async function apiFetch(path, opts = {}, useAuth = true) {
+  const headers = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  if (useAuth) {
+    await ensureFreshToken();
+    if (!auth) throw new ApiError('Sessione scaduta', 401);
+    headers.Authorization = 'Bearer ' + auth.access_token;
+  }
+  let res;
+  try { res = await fetch(SUPABASE_URL + path, { ...opts, headers }); }
+  catch (e) { throw new ApiError('offline', 0); }
+  const text = await res.text();
+  let body = null; try { body = text ? JSON.parse(text) : null; } catch (e) { body = text; }
+  if (!res.ok) {
+    const msg = (body && (body.msg || body.message || body.error_description || body.error)) || ('Errore ' + res.status);
+    throw new ApiError(String(msg), res.status);
+  }
+  return body;
+}
+function storeSession(s) {
+  auth = { access_token: s.access_token, refresh_token: s.refresh_token,
+    expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600),
+    user: { id: s.user.id, email: s.user.email } };
+  saveAuth();
+}
+async function ensureFreshToken() {
+  if (!auth || auth.expires_at - 60 > Date.now() / 1000) return;
+  try {
+    const s = await apiFetch('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: auth.refresh_token }) }, false);
+    storeSession(s);
+  } catch (e) {
+    if (e.status === 0) return;           // offline: riproverà più tardi
+    auth = null; saveAuth(); renderAccount();
+    throw new ApiError('Sessione scaduta: accedi di nuovo', 401);
+  }
+}
+function authMessage(e) {
+  const m = String(e.message || '').toLowerCase();
+  if (e.status === 0) return 'Nessuna connessione a internet.';
+  if (m.includes('invalid login')) return 'Email o password errate.';
+  if (m.includes('not confirmed')) return 'Devi prima confermare l\'email (controlla la posta).';
+  if (m.includes('already registered') || m.includes('already exists')) return 'Esiste già un account con questa email: usa "Accedi".';
+  if (m.includes('signups not allowed') || m.includes('signup is disabled')) return 'La registrazione di nuovi account è disattivata.';
+  if (m.includes('password')) return 'Password non valida (almeno 6 caratteri).';
+  if (m.includes('email')) return 'Email non valida.';
+  return e.message;
+}
+function afterLogin() {
+  if (!syncMeta || syncMeta.userId !== auth.user.id) syncMeta = emptySync(auth.user.id);
+  saveSyncMeta(); renderAccount(); renderDashboard();
+  toast('Accesso effettuato: sincronizzo i dati…');
+  syncNow();
+}
+$('#loginForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const email = $('#authEmail').value.trim(), password = $('#authPass').value;
+  $('#authError').textContent = '';
+  if (!email || password.length < 6) { $('#authError').textContent = 'Inserisci email e una password di almeno 6 caratteri.'; return; }
+  $('#loginBtn').disabled = true;
+  try {
+    storeSession(await apiFetch('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email, password }) }, false));
+    $('#authPass').value = '';
+    afterLogin();
+  } catch (e) { $('#authError').textContent = authMessage(e); }
+  finally { $('#loginBtn').disabled = false; }
+});
+$('#signupBtn').addEventListener('click', async () => {
+  const email = $('#authEmail').value.trim(), password = $('#authPass').value;
+  $('#authError').textContent = '';
+  if (!email || password.length < 6) { $('#authError').textContent = 'Inserisci email e una password di almeno 6 caratteri.'; return; }
+  $('#signupBtn').disabled = true;
+  try {
+    const r = await apiFetch('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ email, password }) }, false);
+    if (r && r.access_token) { storeSession(r); $('#authPass').value = ''; afterLogin(); }
+    else $('#authError').textContent = 'Account creato. Conferma l\'email dal link che ti è arrivato, poi premi "Accedi".';
+  } catch (e) { $('#authError').textContent = authMessage(e); }
+  finally { $('#signupBtn').disabled = false; }
+});
+$('#logoutBtn').addEventListener('click', async () => {
+  if (!confirm('Uscire dall\'account? I dati restano su questo dispositivo e nel database.')) return;
+  try { await syncNow(); } catch (e) {}
+  try { await apiFetch('/auth/v1/logout', { method: 'POST' }); } catch (e) {}
+  auth = null; saveAuth(); syncInfo = { status: 'off', at: null, msg: '' };
+  renderAccount(); renderDashboard(); toast('Disconnesso');
+});
+$('#syncNow').addEventListener('click', () => syncNow(true));
+
+function syncPillHtml() {
+  if (!auth) return '<button type="button" class="sync-pill off" data-goto="settings"><span class="sdot"></span>Accedi per salvare nel database</button>';
+  const t = syncInfo.at ? new Date(syncInfo.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
+  const map = { ok: ['ok', `Salvato ${t}`], busy: ['busy', 'Sincronizzo…'], err: ['err', syncInfo.msg || 'Errore di sincronizzazione'],
+    offline: ['err', 'Offline: salvo appena torna la rete'], off: ['', 'In attesa di sincronizzare'] };
+  const [cls, label] = map[syncInfo.status] || map.off;
+  return `<button type="button" class="sync-pill ${cls}" data-goto="settings"><span class="sdot"></span>${esc(label)}</button>`;
+}
+function renderAccount() {
+  $('#accountOut').hidden = !!auth;
+  $('#accountIn').hidden = !auth;
+  if (auth) {
+    $('#accountEmail').textContent = auth.user.email;
+    const t = syncInfo.at ? new Date(syncInfo.at).toLocaleString('it-IT') : '—';
+    $('#syncStatus').textContent = syncInfo.status === 'busy' ? 'Sincronizzazione in corso…'
+      : syncInfo.status === 'err' ? `Errore: ${syncInfo.msg}`
+      : syncInfo.status === 'offline' ? 'Sei offline: le modifiche verranno salvate appena torna la connessione.'
+      : `Ultima sincronizzazione: ${t}`;
+  }
+}
+function setSyncStatus(status, msg = '') {
+  syncInfo.status = status; syncInfo.msg = msg;
+  if (status === 'ok') syncInfo.at = new Date().toISOString();
+  const pill = document.querySelector('.sync-pill');
+  if (pill) pill.outerHTML = syncPillHtml();
+  renderAccount();
+}
+
+// --- conversione tra dati dell'app e righe del database ---
+const movSer = e => JSON.stringify([e.type, e.amount, e.date, e.category, e.method, e.note, e.merchant, e.card, e.recurringId]);
+const recSer = r => JSON.stringify([r.type, r.amount, r.category, r.method, r.note, r.day, r.start, r.end, r.paused]);
+const movFromSer = (id, s) => { const a = JSON.parse(s); return { id, type: a[0], amount: a[1], date: a[2], category: a[3], method: a[4], note: a[5], merchant: a[6], card: a[7], recurringId: a[8] }; };
+const recFromSer = (id, s) => { const a = JSON.parse(s); return { id, type: a[0], amount: a[1], category: a[2], method: a[3], note: a[4], day: a[5], start: a[6], end: a[7], paused: a[8] }; };
+const movToRow = (e, deleted = false) => ({ user_id: auth.user.id, id: e.id, type: e.type, amount: e.amount, date: e.date, category: e.category,
+  method: e.method, note: e.note, merchant: e.merchant || '', card: e.card || '', recurring_id: e.recurringId || '', deleted });
+const recToRow = (r, deleted = false) => ({ user_id: auth.user.id, id: r.id, type: r.type, amount: r.amount, category: r.category, method: r.method,
+  note: r.note, day: r.day, start_month: r.start, end_month: r.end || '', paused: !!r.paused, deleted });
+const rowToMov = r => ({ id: r.id, type: r.type === 'in' ? 'in' : 'out', amount: r.amount, date: String(r.date).slice(0, 10), category: r.category,
+  method: r.method, note: r.note, merchant: r.merchant || '', card: r.card || '', recurringId: r.recurring_id || '' });
+const rowToRec = r => ({ id: r.id, type: r.type === 'in' ? 'in' : 'out', amount: r.amount, category: r.category, method: r.method, note: r.note,
+  day: r.day, start: r.start_month, end: r.end_month || '', paused: !!r.paused });
+const settingsOf = st => ({ categories: st.categories, incomeCategories: st.incomeCategories, budget: st.budget,
+  merchantMap: st.merchantMap, generatedKeys: st.generatedKeys, importedKeys: st.importedKeys });
+const settingsSer = st => JSON.stringify(settingsOf(st));
+const cleanTs = ts => String(ts || '').replace(/(\.\d{3})\d+/, '$1');
+function sinceParam(ts) {
+  if (!ts) return '';
+  const t = new Date(cleanTs(ts)).getTime();
+  return isNaN(t) ? '' : '&updated_at=gte.' + encodeURIComponent(new Date(t - 10000).toISOString());
+}
+async function pullTable(table, since) {
+  const rows = [];
+  for (let offset = 0; offset < 200000; offset += 1000) {
+    const page = await apiFetch(`/rest/v1/${table}?select=*${sinceParam(since)}&order=updated_at.asc,id.asc&limit=1000&offset=${offset}`);
+    rows.push(...page);
+    if (page.length < 1000) break;
+  }
+  return rows;
+}
+async function pushRows(table, rows) {
+  for (let i = 0; i < rows.length; i += 500) {
+    await apiFetch(`/rest/v1/${table}?on_conflict=user_id,id`, {
+      method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows.slice(i, i + 500)) });
+  }
+}
+function mergeSettings(local, remote) {
+  const out = { ...local };
+  for (const [k, def] of [['categories', DEFAULT_CATEGORIES], ['incomeCategories', DEFAULT_INCOME_CATEGORIES]]) {
+    const list = local[k].map(c => ({ ...c }));
+    for (const c of (remote[k] || [])) if (c && c.name && !list.some(x => x.name === c.name)) list.push({ name: c.name, color: isColor(c.color) ? c.color : '#78716c' });
+    out[k] = list.length ? list : def.map(c => ({ ...c }));
+  }
+  out.budget = local.budget || (Number.isInteger(remote.budget) ? remote.budget : 0);
+  out.merchantMap = { ...(remote.merchantMap || {}), ...local.merchantMap };
+  out.generatedKeys = Array.from(new Set([...local.generatedKeys, ...(remote.generatedKeys || [])]));
+  out.importedKeys = Array.from(new Set([...local.importedKeys, ...(remote.importedKeys || [])]));
+  return out;
+}
+
+async function syncNow(manual = false) {
+  if (!auth) return;
+  if (syncing) { syncAgain = true; return; }
+  if (!navigator.onLine) { setSyncStatus('offline'); return; }
+  syncing = true; setSyncStatus('busy');
+  try {
+    // 1) modifiche locali rispetto all'ultima sincronizzazione
+    const curMov = new Map(state.expenses.map(e => [e.id, movSer(e)]));
+    const curRec = new Map(state.recurring.map(r => [r.id, recSer(r)]));
+    const chMov = [...curMov].filter(([id, s]) => syncMeta.snapMov[id] !== s).map(([id]) => id);
+    const delMov = Object.keys(syncMeta.snapMov).filter(id => !curMov.has(id));
+    const chRec = [...curRec].filter(([id, s]) => syncMeta.snapRec[id] !== s).map(([id]) => id);
+    const delRec = Object.keys(syncMeta.snapRec).filter(id => !curRec.has(id));
+    const localMov = new Set([...chMov, ...delMov]), localRec = new Set([...chRec, ...delRec]);
+    let settingsChanged = settingsSer(state) !== syncMeta.snapSettings;
+
+    // 2) scarica le novità dal database (le modifiche locali hanno la precedenza)
+    let changedUI = false;
+    const [rMov, rRec, rSet] = await Promise.all([
+      pullTable('movimenti', syncMeta.lastPull.mov),
+      pullTable('ricorrenze', syncMeta.lastPull.rec),
+      apiFetch('/rest/v1/impostazioni?select=*')
+    ]);
+    const idxMov = new Map(state.expenses.map((e, i) => [e.id, i]));
+    let removeMov = new Set();
+    for (const row of rMov) {
+      syncMeta.lastPull.mov = row.updated_at;
+      if (localMov.has(row.id)) continue;
+      if (row.deleted) {
+        if (idxMov.has(row.id)) { removeMov.add(row.id); changedUI = true; }
+        delete syncMeta.snapMov[row.id];
+        continue;
+      }
+      const e = rowToMov(row);
+      ensureCategory(state, e.type, e.category);
+      if (idxMov.has(row.id)) { if (movSer(state.expenses[idxMov.get(row.id)]) !== movSer(e)) { state.expenses[idxMov.get(row.id)] = e; changedUI = true; } }
+      else { idxMov.set(e.id, state.expenses.length); state.expenses.push(e); changedUI = true; }
+      syncMeta.snapMov[e.id] = movSer(e);
+    }
+    if (removeMov.size) state.expenses = state.expenses.filter(e => !removeMov.has(e.id));
+    for (const row of rRec) {
+      syncMeta.lastPull.rec = row.updated_at;
+      if (localRec.has(row.id)) continue;
+      const i = state.recurring.findIndex(r => r.id === row.id);
+      if (row.deleted) {
+        if (i >= 0) { state.recurring.splice(i, 1); changedUI = true; }
+        delete syncMeta.snapRec[row.id];
+        continue;
+      }
+      const r = rowToRec(row);
+      ensureCategory(state, r.type, r.category);
+      if (i >= 0) { if (recSer(state.recurring[i]) !== recSer(r)) { state.recurring[i] = r; changedUI = true; } }
+      else { state.recurring.push(r); changedUI = true; }
+      syncMeta.snapRec[r.id] = recSer(r);
+    }
+    const remoteSet = rSet && rSet[0];
+    if (remoteSet && remoteSet.updated_at !== syncMeta.settingsAt) {
+      const rs = remoteSet.data || {};
+      if (settingsChanged) {
+        Object.assign(state, mergeSettings(settingsOf(state), rs));   // modificate su entrambi: unisci
+      } else {
+        const n = normalize({ ...rs, expenses: [], recurring: [] });   // modificate solo altrove: prendi quelle remote
+        Object.assign(state, settingsOf(n));
+        syncMeta.snapSettings = settingsSer(state);
+      }
+      for (const e of state.expenses) ensureCategory(state, e.type, e.category);
+      for (const r of state.recurring) ensureCategory(state, r.type, r.category);
+      syncMeta.settingsAt = remoteSet.updated_at;
+      settingsChanged = settingsSer(state) !== syncMeta.snapSettings;
+      changedUI = true;
+    } else if (!remoteSet) settingsChanged = true;
+    // le voci ricorrenti già viste (anche se eliminate) non vanno ricreate
+    const gk = new Set(state.generatedKeys); let gkAdded = false;
+    for (const row of rMov) if (row.id.startsWith('r-') && !gk.has(row.id)) { gk.add(row.id); gkAdded = true; }
+    if (gkAdded) { state.generatedKeys = Array.from(gk); settingsChanged = true; }
+
+    // ricorrenze arrivate da un altro dispositivo: genera eventuali voci mancanti
+    if (generateRecurring()) { changedUI = true; settingsChanged = true; }
+
+    // 3) invia le modifiche locali
+    const movRows = [], recRows = [];
+    for (const e of state.expenses) if (syncMeta.snapMov[e.id] !== movSer(e)) movRows.push(movToRow(e));
+    for (const id of delMov) if (syncMeta.snapMov[id]) movRows.push(movToRow(movFromSer(id, syncMeta.snapMov[id]), true));
+    for (const r of state.recurring) if (syncMeta.snapRec[r.id] !== recSer(r)) recRows.push(recToRow(r));
+    for (const id of delRec) if (syncMeta.snapRec[id]) recRows.push(recToRow(recFromSer(id, syncMeta.snapRec[id]), true));
+    await pushRows('movimenti', movRows);
+    await pushRows('ricorrenze', recRows);
+    for (const row of movRows) { if (row.deleted) delete syncMeta.snapMov[row.id]; else syncMeta.snapMov[row.id] = movSer(rowToMov(row)); }
+    for (const row of recRows) { if (row.deleted) delete syncMeta.snapRec[row.id]; else syncMeta.snapRec[row.id] = recSer(rowToRec(row)); }
+    if (settingsChanged) {
+      const res = await apiFetch('/rest/v1/impostazioni?on_conflict=user_id', {
+        method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify([{ user_id: auth.user.id, data: settingsOf(state) }]) });
+      if (res && res[0]) syncMeta.settingsAt = res[0].updated_at;
+      syncMeta.snapSettings = settingsSer(state);
+    }
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    saveSyncMeta();
+    setSyncStatus('ok');
+    if (changedUI) renderAll();
+    if (manual) toast('Dati sincronizzati con il database');
+  } catch (e) {
+    if (e.status === 0) setSyncStatus('offline');
+    else if (e.status === 401 && !auth) { setSyncStatus('off'); renderAccount(); toast('Sessione scaduta: accedi di nuovo'); }
+    else setSyncStatus('err', e.status === 404 ? 'tabelle non trovate: esegui lo script SQL' : e.message);
+  } finally {
+    syncing = false;
+    if (syncAgain) { syncAgain = false; scheduleSync(300); }
+  }
+}
+function scheduleSync(delay = 1200) {
+  if (!auth) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => syncNow(), delay);
+}
+window.addEventListener('online', () => scheduleSync(200));
+window.addEventListener('offline', () => { if (auth) setSyncStatus('offline'); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleSync(300); });
+setInterval(() => { if (auth && !document.hidden) syncNow(); }, 60000);
+
 /* ---------- Avvio ---------- */
 const startN = generateRecurring();
 if (startN) save();
 renderAll();
+renderAccount();
+if (auth) scheduleSync(400);
 movePill(false);
 requestAnimationFrame(() => movePill(false));
 window.addEventListener('load', () => movePill(false));

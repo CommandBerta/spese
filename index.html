@@ -77,6 +77,34 @@
 
     <section id="view-settings" class="view" aria-label="Impostazioni">
       <div class="grid dash-grid">
+        <div class="card" id="accountCard">
+          <h2>Account e database</h2>
+          <div id="accountOut">
+            <p class="muted">Accedi per salvare i dati nel database: restano al sicuro anche se cambi telefono e sono uguali su iPhone e PC.</p>
+            <form id="loginForm" class="grid" novalidate>
+              <label class="field">Email
+                <input class="input" id="authEmail" type="email" autocomplete="username" inputmode="email" required>
+              </label>
+              <label class="field">Password (almeno 6 caratteri)
+                <input class="input" id="authPass" type="password" autocomplete="current-password" required>
+              </label>
+              <p class="error" id="authError" role="alert"></p>
+              <div class="row">
+                <button class="btn primary" type="submit" id="loginBtn">Accedi</button>
+                <button class="btn" type="button" id="signupBtn">Crea account</button>
+              </div>
+            </form>
+          </div>
+          <div id="accountIn" hidden>
+            <p>Connesso come <strong id="accountEmail"></strong></p>
+            <p class="muted" id="syncStatus" aria-live="polite"></p>
+            <div class="row">
+              <button class="btn primary" type="button" id="syncNow">Sincronizza ora</button>
+              <button class="btn" type="button" id="logoutBtn">Esci</button>
+            </div>
+          </div>
+        </div>
+
         <div class="card">
           <h2>Ricorrenze mensili</h2>
           <p class="muted">Spese ed entrate che si ripetono ogni mese (affitto, abbonamenti, stipendio…). Vengono registrate in automatico nel giorno indicato.</p>

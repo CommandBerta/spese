@@ -1,4 +1,4 @@
-const CACHE = 'spese-v7';
+const CACHE = 'spese-v8';
 const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 
@@ -9,7 +9,8 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
-// Usa la cache subito (funziona offline) e aggiorna in background
+// Usa la cache subito (funziona offline) e aggiorna in background.
+// Le richieste al database (altro dominio) non passano dalla cache.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(caches.open(CACHE).then(async cache => {

@@ -19,3 +19,6 @@ Apple Pay (solo pagamenti contactless con iPhone nei negozi):
 automazione di Comandi Rapidi che aggiunge una riga al file spese-applepay.txt nel formato
 aaaa-MM-gg HH:mm:ss|Importo|Esercente|Carta
 Poi nell'app: "Importa pagamenti Apple Pay" e scegli quel file (iCloud Drive > Comandi).
+
+Database (Supabase): esegui supabase-setup.sql in Supabase > SQL Editor, poi nell'app
+Impostazioni > Account e database > Crea account / Accedi. I dati si sincronizzano tra i dispositivi.
